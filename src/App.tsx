@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import "./App.css";
+import { SetTimeDialog } from "./SetTimeDialog";
 import buzzerSound from "./assets/buzzer.mp3";
 import { useGame } from "./context/useGame";
 import { useGameTimer } from "./hooks/useGameTimer";
@@ -12,6 +13,7 @@ function App() {
   useGameTimer();
   useWakeLock();
   const { state, dispatch } = useGame();
+  const [isSetTimeOpen, setIsSetTimeOpen] = useState(false);
 
   const gameColor = state.isGameRunning ? "white" : "red";
   const shotColor = state.isShotClockRunning ? "#0f5f0f" : "red";
@@ -160,46 +162,7 @@ function App() {
               Start / Stop
             </button>
 
-            <button
-              onClick={() => {
-                /**
-                 * Ask user for time in mm:ss format
-                 * Example inputs:
-                 * 10:00
-                 * 8:30
-                 * 1:45
-                 */
-                const input = prompt("Enter time (mm:ss):");
-
-                if (!input) return;
-
-                /**
-                 * Validate format using regex:
-                 * - 1 or more digits for minutes
-                 * - exactly 2 digits for seconds
-                 */
-                const match = input.trim().match(/^(\d+):([0-5]\d)$/);
-
-                if (!match) {
-                  alert(
-                    "Invalid format. Please use mm:ss (e.g., 10:00 or 8:30)",
-                  );
-                  return;
-                }
-
-                const minutes = parseInt(match[1], 10);
-                const seconds = parseInt(match[2], 10);
-
-                /**
-                 * Convert mm:ss to total seconds
-                 */
-                const totalSeconds = minutes * 60 + seconds;
-
-                dispatch({ type: "SET_GAME_TIME", seconds: totalSeconds });
-              }}
-            >
-              Set Time
-            </button>
+            <button onClick={() => setIsSetTimeOpen(true)}>Set Time</button>
             {/* Play directly from a user interaction so the operator can check
                 sound and volume before starting the game. */}
             <button onClick={() => void playBuzzer()}>
@@ -314,6 +277,16 @@ function App() {
           </button>
         </div>
       </div>
+
+      {isSetTimeOpen && (
+        <SetTimeDialog
+          onSubmit={(seconds) => {
+            dispatch({ type: "SET_GAME_TIME", seconds });
+            setIsSetTimeOpen(false);
+          }}
+          onCancel={() => setIsSetTimeOpen(false)}
+        />
+      )}
     </div>
   );
 }
